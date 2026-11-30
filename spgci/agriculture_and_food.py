@@ -924,7 +924,7 @@ class AgriAndFood:
             The subject or concept represented by the data series, by default None.
         frequency : Optional[Union[list[str], Series[str], str]]
             The frequency of the data series, by default None.
-        unit_name : Optional[Union[list[str], Series[str], str]]
+        unit : Optional[Union[list[str], Series[str], str]]
             The full unit name for the observation value, by default None.
         uom : Optional[Union[list[str], Series[str], str]]
             The unit-of-measure code, by default None.

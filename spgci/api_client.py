@@ -30,7 +30,12 @@ import requests
 import spgci.config
 from pandas import DataFrame
 from spgci.auth import get_token
-from spgci.exceptions import AuthError, DailyLimitError, PerSecondLimitError
+from spgci.exceptions import (
+    AuthError,
+    DailyLimitError,
+    NotEntitledError,
+    PerSecondLimitError,
+)
 from tenacity import (
     retry,
     retry_if_exception_type,
@@ -272,6 +277,19 @@ def _raise_for_transient_server_error(response: requests.Response) -> None:
         )
 
 
+def _raise_if_not_entitled(response: requests.Response) -> None:
+    """Raise NotEntitledError if a 401/403 body reports entitlement problems."""
+    try:
+        meta = response.json().get("metadata") or {}
+        warning = meta.get("warning") or {}
+    except (ValueError, AttributeError):
+        return
+    unsub = warning.get("unsubscribed_curvecode") or []
+    invalid = warning.get("invalid_curvecode") or []
+    if unsub or invalid:
+        raise NotEntitledError(unsub, invalid, meta)
+
+
 @_auth_retry
 @_throttle_retry
 @_timeout_retry
@@ -308,6 +326,7 @@ def _get(
     _record_call(url, response.status_code, start_unix, start_perf, params)
 
     if response.status_code in (401, 403):
+        _raise_if_not_entitled(response)
         _get_token_threadsafe(force_refresh=True)
         raise AuthError("Unauthorized (token refreshed); retrying request")
 
@@ -370,6 +389,7 @@ def _post(
     _record_call(url, response.status_code, start_unix, start_perf, body)
 
     if response.status_code in (401, 403):
+        _raise_if_not_entitled(response)
         _get_token_threadsafe(force_refresh=True)
         raise AuthError("Unauthorized (token refreshed); retrying request")
 

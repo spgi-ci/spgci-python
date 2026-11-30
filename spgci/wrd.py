@@ -86,8 +86,9 @@ class WorldRefineryData:
         df = json_normalize(j, record_path="value")
 
         # drop odata artifacts
-        drop = df.columns[df.columns.str.contains("@odata")]
-        df = df[df.columns.drop(drop)]  # type: ignore
+        if len(df.columns) > 0:
+            drop = df.columns[df.columns.astype(str).str.contains("@odata")]
+            df = df[df.columns.drop(drop)]  # type: ignore
 
         if len(df) > 0 and "start_date" in df.columns:
             df["start_date"] = to_datetime(df["start_date"], utc=True)  # type: ignore

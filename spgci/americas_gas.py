@@ -55,6 +55,7 @@ class AmericasGas:
         self,
         dataset: _datasets,
         columns: Optional[Union[list[str], str]],
+        filter_exp: Optional[str] = None,
         **filters
     ) -> DataFrame:
         """
@@ -66,6 +67,12 @@ class AmericasGas:
             The dataset to query.
         columns : list[str] or str
             The column(s) to get unique values for.
+        filter_exp : str, optional
+            A raw filter expression, ANDed with any ``**filters``.
+        **filters
+            Field filters using API camelCase names. Equality by default;
+            a ``_gt``, ``_gte``, ``_lt`` or ``_lte`` suffix gives a range
+            (e.g. ``flowDate_gte="2025-11-01"``).
 
         Returns
         -------
@@ -112,9 +119,17 @@ class AmericasGas:
         path = dataset_to_path[dataset]
         col_value = ", ".join(columns) if isinstance(columns, list) else columns or ""
         params = {"GroupBy": col_value, "pageSize": 5000}
+        filter_parts = []
         if filters:
             from .utilities import build_filter_expression_with_strategy
-            params["filter"] = build_filter_expression_with_strategy(filters, strategy="platts")
+            filter_parts.append(
+                build_filter_expression_with_strategy(filters, strategy="platts")
+            )
+        if filter_exp:
+            filter_parts.append(filter_exp)
+        filter_parts = [f for f in filter_parts if f]
+        if filter_parts:
+            params["filter"] = " AND ".join(filter_parts)
 
         def to_df(resp: Response):
             j = resp.json()

@@ -529,11 +529,11 @@ class IntegratedEnergyScenarios:
         Parameters
         ----------
 
-        longName: Optional[Union[list[str], Series[str], str]]
+        long_name: Optional[Union[list[str], Series[str], str]]
             Long name for the series., be default None
         scenario: Optional[Union[list[str], Series[str], str]]
             S&P Global's Energy and Climate Scenarios: Green Rules, Discord and Inflections (base planning scenario), and low emission cases: Accelerated CCS and Multitech Mitigation., be default None
-        modelVintage: Optional[Union[list[str], Series[str], str]]
+        model_vintage: Optional[Union[list[str], Series[str], str]]
             Indicates the year of execution for the forecast model, providing the temporal context of the model's data and assumptions used in generating the forecast results., be default None
         theme: Optional[Union[list[str], Series[str], str]]
             Options available: real GDP, real GDP PPP basis, nominal GDP, nominal GDP PPP basis., by default None
@@ -566,7 +566,7 @@ class IntegratedEnergyScenarios:
             Forecast year, includes actuals for historic values., be default None
         value: Optional[Union[list[str], Series[str], str]]
             GDP forecast value in billion real US dollars and in billion nominal US dollars., be default None
-        modifiedDate: Optional[Union[list[str], Series[str], str]]
+        modified_date: Optional[Union[list[str], Series[str], str]]
             The last modified date for the corresponding record., be default None
         filter_exp: Optional[str] = None,
         page: int = 1,

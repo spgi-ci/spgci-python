@@ -234,7 +234,6 @@ class FreightRateForecast:
         self,
         *,
         commodity: Optional[Union[list[str], Series[str], str]] = None,
-        uom: Optional[Union[list[str], Series[str], str]] = None,
         currency: Optional[Union[list[str], Series[str], str]] = None,
         report_for_date: Optional[date] = None,
         report_for_date_lt: Optional[date] = None,
@@ -261,8 +260,6 @@ class FreightRateForecast:
         ----------
         commodity : Optional[Union[list[str], Series[str], str]]
             Freight market commodity category, by default None.
-        uom : Optional[Union[list[str], Series[str], str]]
-            Unit of measure, by default None.
         currency : Optional[Union[list[str], Series[str], str]]
             Currency associated with the forecast value, by default None.
         report_for_date : Optional[date]
@@ -301,7 +298,6 @@ class FreightRateForecast:
         """
         filter_params: List[str] = [
             list_to_filter("commodity", commodity),
-            list_to_filter("uom", uom),
             list_to_filter("currency", currency),
             list_to_filter("reportForDate", report_for_date),
             list_to_filter("symbol", symbol),

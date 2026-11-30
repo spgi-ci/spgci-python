@@ -35,3 +35,34 @@ class DailyLimitError(Exception):
     """
 
     pass
+
+
+class NotEntitledError(Exception):
+    """
+    [401, 403] - Authenticated, but not subscribed to (or unknown) requested
+    curve codes/symbols. Not retryable and not a credentials problem.
+
+    Attributes
+    ----------
+    unsubscribed : list[str]
+        Codes the caller is not subscribed to.
+    invalid : list[str]
+        Codes the API does not recognise.
+    metadata : dict
+        The full ``metadata`` block of the API response (count, page,
+        warning, ...), for callers that want to inspect it.
+    """
+
+    def __init__(self, unsubscribed=None, invalid=None, metadata=None):
+        self.unsubscribed = list(unsubscribed or [])
+        self.invalid = list(invalid or [])
+        self.metadata = dict(metadata or {})
+        parts = []
+        if self.unsubscribed:
+            parts.append(f"Not subscribed to: {', '.join(self.unsubscribed)}")
+        if self.invalid:
+            parts.append(f"Invalid: {', '.join(self.invalid)}")
+        msg = "; ".join(parts) or "Not entitled"
+        if self.metadata:
+            msg += f" | metadata={self.metadata}"
+        super().__init__(msg)

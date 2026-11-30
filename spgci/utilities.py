@@ -34,6 +34,27 @@ import spgci.config
 T = TypeVar("T", bound=Enum)
 
 
+_RANGE_SUFFIXES = {"_gte": ">=", "_lte": "<=", "_gt": ">", "_lt": "<"}
+
+
+def _range_suffix_to_filter(field_name: str, value: Any) -> str:
+    """Turn ``flowDate_gte=<v>`` style keys into ``flowDate >= "<v>"``.
+
+    Returns "" when ``field_name`` has no range suffix or value is a collection.
+    """
+    for suffix, op in _RANGE_SUFFIXES.items():
+        if field_name.endswith(suffix) and len(field_name) > len(suffix):
+            if isinstance(value, (list, tuple, set, Series)):
+                return ""
+            field = field_name[: -len(suffix)]
+            if isinstance(value, bool):
+                return ""
+            if isinstance(value, (int, float)):
+                return f"{field} {op} {value}"
+            return f'{field} {op} "{value}"'
+    return ""
+
+
 def build_filter_expression_with_strategy(
     filters: Dict[str, Any], strategy: str
 ) -> str:
@@ -48,6 +69,11 @@ def build_filter_expression_with_strategy(
     filter_parts = []
     for field_name, items in filters.items():
         if items is not None:  # Skip None values
+            if strategy == "platts":
+                range_part = _range_suffix_to_filter(field_name, items)
+                if range_part:
+                    filter_parts.append(range_part)
+                    continue
             filter_part = list_to_filter(field_name, items, strategy=strategy)
             if filter_part:  # Only add non-empty filters
                 filter_parts.append(filter_part)

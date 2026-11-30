@@ -383,7 +383,7 @@ class WorldOilSupply:
         Parameters
         ----------
         scenario_term_id : int, optional
-            long-term (2) or short-term forecasts (1), by default 2
+            long-term (1) or short-term (2) forecasts; confirm with ``get_reference_data(type=RefTypes.ScenarioTerms)``, by default 2
         year : Optional[Union[str, list[int], Series[int]]], optional
             filter by year, by default None
         year_gt : Optional[int], optional
@@ -535,7 +535,7 @@ class WorldOilSupply:
         scenario_id : int
             filter by scenarioId
         scenario_term_id : int, optional
-            long-term (2) or short-term forecasts (1), by default 1
+            long-term (1) or short-term (2) forecasts; confirm with ``get_reference_data(type=RefTypes.ScenarioTerms)``, by default 1
         year : Optional[Union[int, list[int], Series[int]]], optional
             filter by year, by default None
         month : Optional[Union[int, list[int], Series[int]]], optional
