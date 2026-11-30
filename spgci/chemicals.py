@@ -45,6 +45,8 @@ class Chemicals:
         "capacity-to-consume",
         "outages",
         "time-series-outages",
+        "producers-by-product",
+        "producers-by-location",
     ]
 
     def get_unique_values(
@@ -117,6 +119,8 @@ class Chemicals:
             "capacity-to-consume": "analytics/v2/chemicals/assets/capacity-to-consume",
             "outages": "analytics/v2/chemicals/assets/outages",
             "time-series-outages": "analytics/v2/chemicals/assets/outages/time-series-outages",
+            "producers-by-product": "chemical-producers/v1/product",
+            "producers-by-location": "chemical-producers/v1/location",
         }
 
         if dataset not in dataset_to_path:
@@ -4953,6 +4957,434 @@ class Chemicals:
 
         response = get_data(
             path=f"/analytics/v2/chemicals/world-supply-demand-balance",
+            params=params,
+            df_fn=self._convert_to_df,
+            raw=raw,
+            paginate=paginate,
+        )
+        return response
+
+    def get_producers_by_product(
+        self,
+        *,
+        commodity: Optional[Union[list[str], Series[str], str]] = None,
+        top_region: Optional[Union[list[str], Series[str], str]] = None,
+        mid_region: Optional[Union[list[str], Series[str], str]] = None,
+        sub_region: Optional[Union[list[str], Series[str], str]] = None,
+        region: Optional[Union[list[str], Series[str], str]] = None,
+        country: Optional[Union[list[str], Series[str], str]] = None,
+        owner: Optional[Union[list[str], Series[str], str]] = None,
+        headquarters_city: Optional[Union[list[str], Series[str], str]] = None,
+        headquarters_state: Optional[Union[list[str], Series[str], str]] = None,
+        plantsite_city: Optional[Union[list[str], Series[str], str]] = None,
+        plantsite_state: Optional[Union[list[str], Series[str], str]] = None,
+        company: Optional[Union[list[str], Series[str], str]] = None,
+        ownership_percentage: Optional[float] = None,
+        ownership_percentage_gt: Optional[float] = None,
+        ownership_percentage_gte: Optional[float] = None,
+        ownership_percentage_lt: Optional[float] = None,
+        ownership_percentage_lte: Optional[float] = None,
+        capacity: Optional[float] = None,
+        capacity_gt: Optional[float] = None,
+        capacity_gte: Optional[float] = None,
+        capacity_lt: Optional[float] = None,
+        capacity_lte: Optional[float] = None,
+        cas_number: Optional[Union[list[str], Series[str], str]] = None,
+        alternative_product_name: Optional[Union[list[str], Series[str], str]] = None,
+        product_type: Optional[Union[list[str], Series[str], str]] = None,
+        uom: Optional[Union[list[str], Series[str], str]] = None,
+        geography: Optional[Union[list[str], Series[str], str]] = None,
+        last_modified_date: Optional[datetime] = None,
+        last_modified_date_gt: Optional[datetime] = None,
+        last_modified_date_gte: Optional[datetime] = None,
+        last_modified_date_lt: Optional[datetime] = None,
+        last_modified_date_lte: Optional[datetime] = None,
+        valid_from: Optional[datetime] = None,
+        valid_from_gt: Optional[datetime] = None,
+        valid_from_gte: Optional[datetime] = None,
+        valid_from_lt: Optional[datetime] = None,
+        valid_from_lte: Optional[datetime] = None,
+        valid_to: Optional[datetime] = None,
+        valid_to_gt: Optional[datetime] = None,
+        valid_to_gte: Optional[datetime] = None,
+        valid_to_lt: Optional[datetime] = None,
+        valid_to_lte: Optional[datetime] = None,
+        is_active: Optional[bool] = None,
+        filter_exp: Optional[str] = None,
+        page: int = 1,
+        page_size: int = 5000,
+        raw: bool = False,
+        paginate: bool = False,
+    ) -> Union[DataFrame, Response]:
+        """
+        Global chemical producers by product, with owner, plant site, headquarters, ownership share, capacity and CAS details (Function)
+
+        Parameters
+        ----------
+
+         commodity: Optional[Union[list[str], Series[str], str]]
+             Name for Product (chemical commodity), by default None
+         top_region: Optional[Union[list[str], Series[str], str]]
+             Name for the highest-level geographic region (e.g., EMEA), by default None
+         mid_region: Optional[Union[list[str], Series[str], str]]
+             Name for the middle-level geographic region (e.g., Europe), by default None
+         sub_region: Optional[Union[list[str], Series[str], str]]
+             Name for the smaller, distinct area within a larger region (e.g., Western Europe), by default None
+         region: Optional[Union[list[str], Series[str], str]]
+             Name for Region (geography), by default None
+         country: Optional[Union[list[str], Series[str], str]]
+             Name for Country (geography), by default None
+         owner: Optional[Union[list[str], Series[str], str]]
+             Parent owner of the company, by default None
+         headquarters_city: Optional[Union[list[str], Series[str], str]]
+             City where headquarters is located, by default None
+         headquarters_state: Optional[Union[list[str], Series[str], str]]
+             State where headquarters is located, by default None
+         plantsite_city: Optional[Union[list[str], Series[str], str]]
+             City where the plant site is located, by default None
+         plantsite_state: Optional[Union[list[str], Series[str], str]]
+             State where the plant site is located, by default None
+         company: Optional[Union[list[str], Series[str], str]]
+             Plant name, by default None
+         ownership_percentage: Optional[float], optional
+             Ownership percentage, by default None
+         ownership_percentage_gt: Optional[float], optional
+             filter by `ownership_percentage > x`, by default None
+         ownership_percentage_gte: Optional[float], optional
+             filter by `ownership_percentage >= x`, by default None
+         ownership_percentage_lt: Optional[float], optional
+             filter by `ownership_percentage < x`, by default None
+         ownership_percentage_lte: Optional[float], optional
+             filter by `ownership_percentage <= x`, by default None
+         capacity: Optional[float], optional
+             Capacity, by default None
+         capacity_gt: Optional[float], optional
+             filter by `capacity > x`, by default None
+         capacity_gte: Optional[float], optional
+             filter by `capacity >= x`, by default None
+         capacity_lt: Optional[float], optional
+             filter by `capacity < x`, by default None
+         capacity_lte: Optional[float], optional
+             filter by `capacity <= x`, by default None
+         cas_number: Optional[Union[list[str], Series[str], str]]
+             Chemical Abstracts Service number, by default None
+         alternative_product_name: Optional[Union[list[str], Series[str], str]]
+             Alternative chemical nomenclature, by default None
+         product_type: Optional[Union[list[str], Series[str], str]]
+             Product type: REG (regular) or GCP (general compounded product), by default None
+         uom: Optional[Union[list[str], Series[str], str]]
+             Name for Unit of Measure, by default None
+         geography: Optional[Union[list[str], Series[str], str]]
+             Geography name, by default None
+         last_modified_date: Optional[datetime], optional
+             Date when the data was last modified, by default None
+         last_modified_date_gt: Optional[datetime], optional
+             filter by `last_modified_date > x`, by default None
+         last_modified_date_gte: Optional[datetime], optional
+             filter by `last_modified_date >= x`, by default None
+         last_modified_date_lt: Optional[datetime], optional
+             filter by `last_modified_date < x`, by default None
+         last_modified_date_lte: Optional[datetime], optional
+             filter by `last_modified_date <= x`, by default None
+         valid_from: Optional[datetime], optional
+             Valid From, by default None
+         valid_from_gt: Optional[datetime], optional
+             filter by `valid_from > x`, by default None
+         valid_from_gte: Optional[datetime], optional
+             filter by `valid_from >= x`, by default None
+         valid_from_lt: Optional[datetime], optional
+             filter by `valid_from < x`, by default None
+         valid_from_lte: Optional[datetime], optional
+             filter by `valid_from <= x`, by default None
+         valid_to: Optional[datetime], optional
+             Valid To, by default None
+         valid_to_gt: Optional[datetime], optional
+             filter by `valid_to > x`, by default None
+         valid_to_gte: Optional[datetime], optional
+             filter by `valid_to >= x`, by default None
+         valid_to_lt: Optional[datetime], optional
+             filter by `valid_to < x`, by default None
+         valid_to_lte: Optional[datetime], optional
+             filter by `valid_to <= x`, by default None
+         is_active: Optional[bool]
+             Is Active, by default None
+         filter_exp: Optional[str] = None,
+         page: int = 1,
+         page_size: int = 5000,
+         raw: bool = False,
+         paginate: bool = False
+
+        """
+        filter_params: List[str] = []
+        filter_params.append(list_to_filter("commodity", commodity))
+        filter_params.append(list_to_filter("topRegion", top_region))
+        filter_params.append(list_to_filter("midRegion", mid_region))
+        filter_params.append(list_to_filter("subRegion", sub_region))
+        filter_params.append(list_to_filter("region", region))
+        filter_params.append(list_to_filter("country", country))
+        filter_params.append(list_to_filter("owner", owner))
+        filter_params.append(list_to_filter("headquartersCity", headquarters_city))
+        filter_params.append(list_to_filter("headquartersState", headquarters_state))
+        filter_params.append(list_to_filter("plantSiteCity", plantsite_city))
+        filter_params.append(list_to_filter("plantSiteState", plantsite_state))
+        filter_params.append(list_to_filter("company", company))
+        filter_params.append(list_to_filter("ownershipPercentage", ownership_percentage))
+        if ownership_percentage_gt is not None:
+            filter_params.append(f'ownershipPercentage > "{ownership_percentage_gt}"')
+        if ownership_percentage_gte is not None:
+            filter_params.append(f'ownershipPercentage >= "{ownership_percentage_gte}"')
+        if ownership_percentage_lt is not None:
+            filter_params.append(f'ownershipPercentage < "{ownership_percentage_lt}"')
+        if ownership_percentage_lte is not None:
+            filter_params.append(f'ownershipPercentage <= "{ownership_percentage_lte}"')
+        filter_params.append(list_to_filter("capacity", capacity))
+        if capacity_gt is not None:
+            filter_params.append(f'capacity > "{capacity_gt}"')
+        if capacity_gte is not None:
+            filter_params.append(f'capacity >= "{capacity_gte}"')
+        if capacity_lt is not None:
+            filter_params.append(f'capacity < "{capacity_lt}"')
+        if capacity_lte is not None:
+            filter_params.append(f'capacity <= "{capacity_lte}"')
+        filter_params.append(list_to_filter("casNumber", cas_number))
+        filter_params.append(list_to_filter("alternativeProductName", alternative_product_name))
+        filter_params.append(list_to_filter("productType", product_type))
+        filter_params.append(list_to_filter("uom", uom))
+        filter_params.append(list_to_filter("geography", geography))
+        filter_params.append(list_to_filter("lastModifiedDate", last_modified_date))
+        if last_modified_date_gt is not None:
+            filter_params.append(f'lastModifiedDate > "{last_modified_date_gt}"')
+        if last_modified_date_gte is not None:
+            filter_params.append(f'lastModifiedDate >= "{last_modified_date_gte}"')
+        if last_modified_date_lt is not None:
+            filter_params.append(f'lastModifiedDate < "{last_modified_date_lt}"')
+        if last_modified_date_lte is not None:
+            filter_params.append(f'lastModifiedDate <= "{last_modified_date_lte}"')
+        filter_params.append(list_to_filter("validFrom", valid_from))
+        if valid_from_gt is not None:
+            filter_params.append(f'validFrom > "{valid_from_gt}"')
+        if valid_from_gte is not None:
+            filter_params.append(f'validFrom >= "{valid_from_gte}"')
+        if valid_from_lt is not None:
+            filter_params.append(f'validFrom < "{valid_from_lt}"')
+        if valid_from_lte is not None:
+            filter_params.append(f'validFrom <= "{valid_from_lte}"')
+        filter_params.append(list_to_filter("validTo", valid_to))
+        if valid_to_gt is not None:
+            filter_params.append(f'validTo > "{valid_to_gt}"')
+        if valid_to_gte is not None:
+            filter_params.append(f'validTo >= "{valid_to_gte}"')
+        if valid_to_lt is not None:
+            filter_params.append(f'validTo < "{valid_to_lt}"')
+        if valid_to_lte is not None:
+            filter_params.append(f'validTo <= "{valid_to_lte}"')
+        filter_params.append(list_to_filter("isActive", is_active))
+
+        filter_params = [fp for fp in filter_params if fp != ""]
+
+        if filter_exp is None:
+            filter_exp = " AND ".join(filter_params)
+        elif len(filter_params) > 0:
+            filter_exp = " AND ".join(filter_params) + " AND (" + filter_exp + ")"
+
+        params = {"page": page, "pageSize": page_size, "filter": filter_exp}
+
+        response = get_data(
+            path=f"/chemical-producers/v1/product",
+            params=params,
+            df_fn=self._convert_to_df,
+            raw=raw,
+            paginate=paginate,
+        )
+        return response
+
+    def get_producers_by_location(
+        self,
+        *,
+        commodity: Optional[Union[list[str], Series[str], str]] = None,
+        top_region: Optional[Union[list[str], Series[str], str]] = None,
+        mid_region: Optional[Union[list[str], Series[str], str]] = None,
+        sub_region: Optional[Union[list[str], Series[str], str]] = None,
+        region: Optional[Union[list[str], Series[str], str]] = None,
+        country: Optional[Union[list[str], Series[str], str]] = None,
+        owner: Optional[Union[list[str], Series[str], str]] = None,
+        headquarters_city: Optional[Union[list[str], Series[str], str]] = None,
+        headquarters_state: Optional[Union[list[str], Series[str], str]] = None,
+        plantsite_city: Optional[Union[list[str], Series[str], str]] = None,
+        plantsite_state: Optional[Union[list[str], Series[str], str]] = None,
+        company: Optional[Union[list[str], Series[str], str]] = None,
+        ownership_percentage: Optional[float] = None,
+        ownership_percentage_gt: Optional[float] = None,
+        ownership_percentage_gte: Optional[float] = None,
+        ownership_percentage_lt: Optional[float] = None,
+        ownership_percentage_lte: Optional[float] = None,
+        geography: Optional[Union[list[str], Series[str], str]] = None,
+        last_modified_date: Optional[datetime] = None,
+        last_modified_date_gt: Optional[datetime] = None,
+        last_modified_date_gte: Optional[datetime] = None,
+        last_modified_date_lt: Optional[datetime] = None,
+        last_modified_date_lte: Optional[datetime] = None,
+        valid_from: Optional[datetime] = None,
+        valid_from_gt: Optional[datetime] = None,
+        valid_from_gte: Optional[datetime] = None,
+        valid_from_lt: Optional[datetime] = None,
+        valid_from_lte: Optional[datetime] = None,
+        valid_to: Optional[datetime] = None,
+        valid_to_gt: Optional[datetime] = None,
+        valid_to_gte: Optional[datetime] = None,
+        valid_to_lt: Optional[datetime] = None,
+        valid_to_lte: Optional[datetime] = None,
+        is_active: Optional[bool] = None,
+        filter_exp: Optional[str] = None,
+        page: int = 1,
+        page_size: int = 5000,
+        raw: bool = False,
+        paginate: bool = False,
+    ) -> Union[DataFrame, Response]:
+        """
+        Global chemical producers by location, with owner, plant site, headquarters and ownership share (Function)
+
+        Parameters
+        ----------
+
+         commodity: Optional[Union[list[str], Series[str], str]]
+             Name for Product (chemical commodity), by default None
+         top_region: Optional[Union[list[str], Series[str], str]]
+             Name for the highest-level geographic region (e.g., EMEA), by default None
+         mid_region: Optional[Union[list[str], Series[str], str]]
+             Name for the middle-level geographic region (e.g., Europe), by default None
+         sub_region: Optional[Union[list[str], Series[str], str]]
+             Name for the smaller, distinct area within a larger region (e.g., Western Europe), by default None
+         region: Optional[Union[list[str], Series[str], str]]
+             Name for Region (geography), by default None
+         country: Optional[Union[list[str], Series[str], str]]
+             Name for Country (geography), by default None
+         owner: Optional[Union[list[str], Series[str], str]]
+             Parent owner of the company, by default None
+         headquarters_city: Optional[Union[list[str], Series[str], str]]
+             City where headquarters is located, by default None
+         headquarters_state: Optional[Union[list[str], Series[str], str]]
+             State where headquarters is located, by default None
+         plantsite_city: Optional[Union[list[str], Series[str], str]]
+             City where the plant site is located, by default None
+         plantsite_state: Optional[Union[list[str], Series[str], str]]
+             State where the plant site is located, by default None
+         company: Optional[Union[list[str], Series[str], str]]
+             Plant name, by default None
+         ownership_percentage: Optional[float], optional
+             Ownership percentage, by default None
+         ownership_percentage_gt: Optional[float], optional
+             filter by `ownership_percentage > x`, by default None
+         ownership_percentage_gte: Optional[float], optional
+             filter by `ownership_percentage >= x`, by default None
+         ownership_percentage_lt: Optional[float], optional
+             filter by `ownership_percentage < x`, by default None
+         ownership_percentage_lte: Optional[float], optional
+             filter by `ownership_percentage <= x`, by default None
+         geography: Optional[Union[list[str], Series[str], str]]
+             Geography name, by default None
+         last_modified_date: Optional[datetime], optional
+             Date when the data was last modified, by default None
+         last_modified_date_gt: Optional[datetime], optional
+             filter by `last_modified_date > x`, by default None
+         last_modified_date_gte: Optional[datetime], optional
+             filter by `last_modified_date >= x`, by default None
+         last_modified_date_lt: Optional[datetime], optional
+             filter by `last_modified_date < x`, by default None
+         last_modified_date_lte: Optional[datetime], optional
+             filter by `last_modified_date <= x`, by default None
+         valid_from: Optional[datetime], optional
+             Valid From, by default None
+         valid_from_gt: Optional[datetime], optional
+             filter by `valid_from > x`, by default None
+         valid_from_gte: Optional[datetime], optional
+             filter by `valid_from >= x`, by default None
+         valid_from_lt: Optional[datetime], optional
+             filter by `valid_from < x`, by default None
+         valid_from_lte: Optional[datetime], optional
+             filter by `valid_from <= x`, by default None
+         valid_to: Optional[datetime], optional
+             Valid To, by default None
+         valid_to_gt: Optional[datetime], optional
+             filter by `valid_to > x`, by default None
+         valid_to_gte: Optional[datetime], optional
+             filter by `valid_to >= x`, by default None
+         valid_to_lt: Optional[datetime], optional
+             filter by `valid_to < x`, by default None
+         valid_to_lte: Optional[datetime], optional
+             filter by `valid_to <= x`, by default None
+         is_active: Optional[bool]
+             Is Active, by default None
+         filter_exp: Optional[str] = None,
+         page: int = 1,
+         page_size: int = 5000,
+         raw: bool = False,
+         paginate: bool = False
+
+        """
+        filter_params: List[str] = []
+        filter_params.append(list_to_filter("commodity", commodity))
+        filter_params.append(list_to_filter("topRegion", top_region))
+        filter_params.append(list_to_filter("midRegion", mid_region))
+        filter_params.append(list_to_filter("subRegion", sub_region))
+        filter_params.append(list_to_filter("region", region))
+        filter_params.append(list_to_filter("country", country))
+        filter_params.append(list_to_filter("owner", owner))
+        filter_params.append(list_to_filter("headquartersCity", headquarters_city))
+        filter_params.append(list_to_filter("headquartersState", headquarters_state))
+        filter_params.append(list_to_filter("plantSiteCity", plantsite_city))
+        filter_params.append(list_to_filter("plantSiteState", plantsite_state))
+        filter_params.append(list_to_filter("company", company))
+        filter_params.append(list_to_filter("ownershipPercentage", ownership_percentage))
+        if ownership_percentage_gt is not None:
+            filter_params.append(f'ownershipPercentage > "{ownership_percentage_gt}"')
+        if ownership_percentage_gte is not None:
+            filter_params.append(f'ownershipPercentage >= "{ownership_percentage_gte}"')
+        if ownership_percentage_lt is not None:
+            filter_params.append(f'ownershipPercentage < "{ownership_percentage_lt}"')
+        if ownership_percentage_lte is not None:
+            filter_params.append(f'ownershipPercentage <= "{ownership_percentage_lte}"')
+        filter_params.append(list_to_filter("geography", geography))
+        filter_params.append(list_to_filter("lastModifiedDate", last_modified_date))
+        if last_modified_date_gt is not None:
+            filter_params.append(f'lastModifiedDate > "{last_modified_date_gt}"')
+        if last_modified_date_gte is not None:
+            filter_params.append(f'lastModifiedDate >= "{last_modified_date_gte}"')
+        if last_modified_date_lt is not None:
+            filter_params.append(f'lastModifiedDate < "{last_modified_date_lt}"')
+        if last_modified_date_lte is not None:
+            filter_params.append(f'lastModifiedDate <= "{last_modified_date_lte}"')
+        filter_params.append(list_to_filter("validFrom", valid_from))
+        if valid_from_gt is not None:
+            filter_params.append(f'validFrom > "{valid_from_gt}"')
+        if valid_from_gte is not None:
+            filter_params.append(f'validFrom >= "{valid_from_gte}"')
+        if valid_from_lt is not None:
+            filter_params.append(f'validFrom < "{valid_from_lt}"')
+        if valid_from_lte is not None:
+            filter_params.append(f'validFrom <= "{valid_from_lte}"')
+        filter_params.append(list_to_filter("validTo", valid_to))
+        if valid_to_gt is not None:
+            filter_params.append(f'validTo > "{valid_to_gt}"')
+        if valid_to_gte is not None:
+            filter_params.append(f'validTo >= "{valid_to_gte}"')
+        if valid_to_lt is not None:
+            filter_params.append(f'validTo < "{valid_to_lt}"')
+        if valid_to_lte is not None:
+            filter_params.append(f'validTo <= "{valid_to_lte}"')
+        filter_params.append(list_to_filter("isActive", is_active))
+
+        filter_params = [fp for fp in filter_params if fp != ""]
+
+        if filter_exp is None:
+            filter_exp = " AND ".join(filter_params)
+        elif len(filter_params) > 0:
+            filter_exp = " AND ".join(filter_params) + " AND (" + filter_exp + ")"
+
+        params = {"page": page, "pageSize": page_size, "filter": filter_exp}
+
+        response = get_data(
+            path=f"/chemical-producers/v1/location",
             params=params,
             df_fn=self._convert_to_df,
             raw=raw,

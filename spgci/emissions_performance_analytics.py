@@ -51,8 +51,8 @@ class EmissionsPerformanceAnalytics:
 
     def get_asset_emissions(
         self,
-        *,
         emissions_intensity_unit: Union[list[str], Series[str], str],
+        *,
         sector_name: _Str = None,
         sub_sector_name: _Str = None,
         continent: _Str = None,
