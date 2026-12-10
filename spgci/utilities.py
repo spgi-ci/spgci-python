@@ -30,6 +30,7 @@ from datetime import date
 from functools import partial
 from concurrent.futures import ThreadPoolExecutor
 import spgci.config
+import warnings
 
 T = TypeVar("T", bound=Enum)
 
@@ -263,13 +264,40 @@ def parallel(
 ) -> Tuple[Any, ...]:
     """
     Executes multiple SDK calls concurrently and returns their results as a tuple.
+
+    Results are in the order the callables were passed. Every call runs to
+    completion, so one failure does not discard the others: the failed call's
+    exception is returned in its slot and a warning names which calls failed.
+    Re-run only those. If every call fails, the first exception is raised.
     """
     if max_workers is None:
-        # Fall back to config, or a hard fallback of 5 if parallelism isn't defined
         max_workers = getattr(spgci.config, "parallelism", 5)
 
+    results: List[Any] = []
+    failed: List[Tuple[int, Exception]] = []
+
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        # Submit all lambdas
         futures = [executor.submit(f) for f in funcs]
-        # Return results in the exact same order they were passed
-        return tuple(future.result() for future in futures)
+        for i, future in enumerate(futures):
+            try:
+                results.append(future.result())
+            except Exception as e:
+                results.append(e)
+                failed.append((i, e))
+
+    if failed and len(failed) == len(funcs):
+        raise failed[0][1]
+
+    if failed:
+        details = "; ".join(
+            f"call {i} (0-indexed): {type(e).__name__}: {str(e)[:200]}"
+            for i, e in failed
+        )
+        warnings.warn(
+            f"{len(failed)} of {len(funcs)} parallel calls failed and their "
+            f"slot in the result holds the exception. Re-run only those. {details}",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+
+    return tuple(results)

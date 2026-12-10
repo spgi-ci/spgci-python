@@ -23,6 +23,30 @@ from datetime import date
 from enum import Enum
 
 
+def _midnight_utc(d: date) -> str:
+    """Format a date as a midnight-UTC timestamp.
+
+    The aggregated ``start_date``/``end_date`` aliases in ``get_outages_grouped``
+    reject bare dates (HTTP 500), but accept full timestamps.
+    """
+    return f"{d}T00:00:00Z"
+
+
+def _grouped_date_filter(field_name: str, value) -> str:
+    """Equality/list filter for an aggregated date alias using timestamps."""
+    if value is None:
+        return ""
+    if isinstance(value, date):
+        return f"{field_name} eq {_midnight_utc(value)}"
+    items = [f"{field_name} eq {_midnight_utc(v)}" for v in value]
+    if not items:
+        return ""
+    if len(items) == 1:
+        return items[0]
+    # ``in (...)`` is parsed as a string collection by the API, so use ``or``.
+    return "(" + " or ".join(items) + ")"
+
+
 class WorldRefineryData:
     """
     World Refinery Data.
@@ -146,39 +170,39 @@ class WorldRefineryData:
         actually exist before attempting to filter your main data queries.
 
         Args:
-            dataset (str): The dataset name converted from method name using kebab-case format:
-                - get_region_supply_demand_balance → "region-supply-demand-balance"
-                - get_demand_latest → "demand-latest"
-                - get_cargo_flows → "cargo-flows"
+            dataset (str): Dataset to query. One of "capacity", "runs", "yields",
+                "outages" or "ownership" (matches the ``get_<dataset>`` methods).
             columns (list[str] or str): Column names to get unique values for.
-                - Use camelCase format: ["commodity", "region", "outlookHorizon"]
-                - Can be single string: "commodity"
-                - Can be multiple columns: ["commodity", "region", "outlookHorizon"]
-            filter_exp (str, optional): Filter expression to limit results to specific subsets.
-                Use ci.utilities.wrd_build_filter_expression() to construct this properly.
+                - Use the OData (PascalCase) field names, e.g. "Year", "Quarter",
+                  "RefineryId", or navigation paths such as "ProcessUnit/Name".
+                - Can be a single string: "Year"
+                - Can be multiple columns: ["Year", "Quarter"]
+            filter_exp (str, optional): OData filter expression to limit results,
+                e.g. "Year ge 2020". Use ci.utilities.wrd_build_filter_expression()
+                to construct this from a dict.
 
         Returns:
             pd.DataFrame: DataFrame with unique combinations of the specified columns,
             optionally filtered by the provided expression.
 
         Example Usage:
-            # Step 1: Get all available commodities
-            commodities = rp.get_unique_values('demand-latest', 'commodity')
+            # Step 1: Get all years available in the capacity dataset
+            wrd = ci.WorldRefineryData()
+            years = wrd.get_unique_values("capacity", "Year")
 
-            # Step 2: Get filtered combinations for specific commodities and regions
-            selected_commodities = ["Jet fuel", "Jet/Kero"]
-            selected_regions = ["Europe"]
-
+            # Step 2: Get filtered combinations of year and quarter
             filter_exp = ci.utilities.wrd_build_filter_expression({
-                "commodity": selected_commodities,
-                "region": selected_regions
+                "Year": [2022, 2023],
             })
 
-            combos = rp.get_unique_values(
-                'demand-latest',
-                ['commodity', 'region', 'outlookHorizon', 'vintageDate'],
-                filter_exp=filter_exp
+            combos = wrd.get_unique_values(
+                "capacity",
+                ["Year", "Quarter"],
+                filter_exp=filter_exp,
             )
+
+            # Step 3: Use the discovered values in the main query
+            df = wrd.get_capacity(year=[2022, 2023])
         """
 
         dataset_to_path = {
@@ -1428,8 +1452,8 @@ class WorldRefineryData:
 
         filter_params: list[str] = []
 
-        filter_params.append(odata_list_to_filter("start_date", start_date))
-        filter_params.append(odata_list_to_filter("end_date", end_date))
+        filter_params.append(_grouped_date_filter("start_date", start_date))
+        filter_params.append(_grouped_date_filter("end_date", end_date))
         filter_params.append(odata_list_to_filter("OutageVol_MBD", outage_vol))
         filter_params.append(odata_list_to_filter("RefineryId", refinery_id))
         filter_params.append(odata_list_to_filter("Owner/Name", owner))
@@ -1441,22 +1465,22 @@ class WorldRefineryData:
         filter_params.append(odata_list_to_filter("Refinery/Operator/Name", operator))
 
         if start_date_gt:
-            filter_params.append(f"start_date gt {start_date_gt}")
+            filter_params.append(f"start_date gt {_midnight_utc(start_date_gt)}")
         if start_date_gte:
-            filter_params.append(f"start_date ge {start_date_gte}")
+            filter_params.append(f"start_date ge {_midnight_utc(start_date_gte)}")
         if start_date_lt:
-            filter_params.append(f"start_date lt {start_date_lt}")
+            filter_params.append(f"start_date lt {_midnight_utc(start_date_lt)}")
         if start_date_lte:
-            filter_params.append(f"start_date le {start_date_lte}")
+            filter_params.append(f"start_date le {_midnight_utc(start_date_lte)}")
 
         if end_date_gt:
-            filter_params.append(f"end_date gt {end_date_gt}")
+            filter_params.append(f"end_date gt {_midnight_utc(end_date_gt)}")
         if end_date_gte:
-            filter_params.append(f"end_date ge {end_date_gte}")
+            filter_params.append(f"end_date ge {_midnight_utc(end_date_gte)}")
         if end_date_lt:
-            filter_params.append(f"end_date lt {end_date_lt}")
+            filter_params.append(f"end_date lt {_midnight_utc(end_date_lt)}")
         if end_date_lte:
-            filter_params.append(f"end_date le {end_date_lte}")
+            filter_params.append(f"end_date le {_midnight_utc(end_date_lte)}")
 
         if outage_vol_gt:
             filter_params.append(f"OutageVol_MBD gt {outage_vol_gt}")

@@ -30,6 +30,7 @@ class OilNGLAnalytics:
         "oil-inventory",
         "oil-inventory-latest",
         "oil-price-forecast",
+        "oil-price-forecast-archive",
         "oil-price-forecast-latest",
         "refinery-production",
         "refinery-production-latest",
@@ -95,6 +96,8 @@ class OilNGLAnalytics:
             "oil-inventory": "analytics/fuels-refining/v1/oil-inventory",
             "oil-inventory-latest": "analytics/fuels-refining/v1/oil-inventory/latest",
             "oil-price-forecast": "analytics/energy-price-forecast/v1/epf",
+            # alias so the kebab-case of get_oil_price_forecast_archive works
+            "oil-price-forecast-archive": "analytics/energy-price-forecast/v1/epf",
             "oil-price-forecast-latest": "analytics/energy-price-forecast/v1/epf/latest",
             "refinery-production": "analytics/fuels-refining/v1/refinery-production",
             "refinery-production-latest": "analytics/fuels-refining/v1/refinery-production/latest",

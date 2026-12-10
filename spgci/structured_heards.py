@@ -90,7 +90,7 @@ class StructuredHeards:
         rtp_timestamp_gte: Optional[date] = None,
         filter_exp: Optional[str] = None,
         page: int = 1,
-        page_size: int = 1000,
+        page_size: int = 100,
         raw: bool = False,
         paginate: bool = False,
     ) -> Union[DataFrame, Response]:

@@ -50,10 +50,12 @@ class GasLongTermSupplyAndDemand:
         actually exist before attempting to filter your main data queries.
 
         Args:
-            dataset (str): The APAC gas dataset name:
+            dataset (str): The dataset name:
                 - "greater-china"
-                - "oecd"
+                - "oecd" (OECD Asia-Pacific: Australia, Japan, South Korea)
                 - "sasea"
+                - "europe"
+                - "latin-america"
             columns (list[str] or str): Column names to get unique values for.
                 - Use camelCase format: ["commodity", "geography", "year"]
                 - Can be single string: "commodity"
@@ -65,10 +67,22 @@ class GasLongTermSupplyAndDemand:
             pd.DataFrame: DataFrame with unique combinations of the specified columns,
             optionally filtered by the provided expression.
 
-        
+        Notes:
+            - ``category`` names differ between datasets and between geographies
+              (e.g. Latin America production is "Dry gas production", Europe's is
+              "Indigenous production"). Discover them with
+              ``["geography", "subjectArea", "category"]`` before filtering.
+            - The latest ``asOfDate`` differs by geography within a dataset, so the
+              dataset-wide latest may not cover every geography. Discover it with
+              ``["geography", "asOfDate"]`` and take the latest per geography.
+            - ``uom`` differs by dataset; check ``["uom", "frequency"]``.
+
         **Example usage**
-            >>> apac_gas.get_unique_values("greater-china", "commodity")
-            
+            >>> gas = ci.GasLongTermSupplyAndDemand()
+            >>> gas.get_unique_values("greater-china", "commodity")
+            >>> gas.get_unique_values("latin-america", ["geography", "asOfDate"])
+            >>> gas.get_unique_values("oecd", ["geography", "subjectArea", "category"])
+
         """
         dataset_to_path = {
             "greater-china": "analytics/gas/v1/apac/greater-china",

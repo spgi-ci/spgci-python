@@ -32,6 +32,8 @@ class Rcma:
     Includes
     --------
     ``get_cost()`` get refinery cost, margin and related metrics by quarter.
+
+    ``get_unique_values()`` discover valid filter values for the cost dataset.
     """
 
     def get_cost(
@@ -168,6 +170,54 @@ class Rcma:
             raw=raw,
             paginate=paginate,
         )
+
+    def get_unique_values(
+        self,
+        columns: Optional[Union[list[str], str]],
+        filter_exp: Optional[str] = None,
+    ) -> DataFrame:
+        """
+        Get unique values (or combinations) of columns in the cost dataset.
+
+        Use this to discover valid filter values before calling ``get_cost()``.
+
+        Parameters
+        ----------
+        columns : list[str] | str
+            API (camelCase) column names, e.g. ``["country", "metric", "uom"]``.
+        filter_exp : str, optional
+            Filter expression limiting the rows considered.
+
+        Returns
+        -------
+        DataFrame
+            Unique combinations of the requested columns.
+
+        Examples
+        --------
+        >>> ci.Rcma().get_unique_values(["country", "metric"])
+        """
+        col_value = ", ".join(columns) if isinstance(columns, list) else columns or ""
+        params = {"GroupBy": col_value, "pageSize": 5000}
+        if filter_exp is not None:
+            params.update({"filter": filter_exp})
+
+        return get_data(
+            "/analytics/v1/rcma/cost",
+            params,
+            lambda resp: self._convert_to_df_agg(resp),
+            paginate=True,
+        )
+
+    @staticmethod
+    def _convert_to_df_agg(resp: Response) -> DataFrame:
+        df = pd.json_normalize(resp.json()["aggResultValue"])  # type: ignore
+        for column in ("yieldDate", "vintageDate", "validFrom", "validTo"):
+            if column in df.columns:
+                df[column] = pd.to_datetime(
+                    df[column], format="ISO8601", errors="coerce"
+                )
+        return df
 
     @staticmethod
     def _join_filters(

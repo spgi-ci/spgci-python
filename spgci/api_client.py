@@ -70,6 +70,13 @@ _timeout_retry = retry(
     stop=stop_after_attempt(3),
 )
 
+_connection_retry = retry(
+    retry=retry_if_exception_type(requests.exceptions.ConnectionError),
+    reraise=True,
+    wait=wait_exponential(multiplier=1, min=1, max=4),
+    stop=stop_after_attempt(3),
+)
+
 _server_retry = retry(
     retry=retry_if_exception_type(TransientServerError),
     reraise=True,
@@ -293,6 +300,7 @@ def _raise_if_not_entitled(response: requests.Response) -> None:
 @_auth_retry
 @_throttle_retry
 @_timeout_retry
+@_connection_retry
 @_server_retry
 def _get(
     url: str,

@@ -15,7 +15,6 @@ from spgci.utilities import list_to_filter
 
 _VALID_NAME = re.compile(r"^[A-Za-z0-9 ]+$")
 
-
 class RsmCase:
     """
     A single editable Scenario Manager case backed by one flat DataFrame.
@@ -41,6 +40,13 @@ class RsmCase:
     - Setters are upserts. Existing rows are updated in place and missing rows
       are appended.
     - Setters return `self`, allowing calls to be chained.
+    - To compare refineries in a single scenario (one execution), build each
+      case from that refinery's own default data and give it its own
+      `refineryid`, `refinery`, `region` and, if it differs, `period`.
+      `run_scenario` groups the cases per refinery and period. Cases without
+      these use the refinery passed to `run_scenario`. `copy()` keeps them.
+    - Case names must be unique within a scenario. Include the refinery in
+      the name for multi-refinery scenarios.
 
     Examples
     --------
@@ -56,6 +62,22 @@ class RsmCase:
     ...     .add_crude("Agbami", 2)
     ...     .set_product("Diesel", 140)
     ... )
+
+    Compare another refinery in the same scenario (still one execution):
+
+    >>> pasadena = rsm.get_scenario_manager_default_data(
+    ...     refineryid=1051,
+    ...     period=date(2026, 1, 1),
+    ...     paginate=True,
+    ... )
+    >>> case3 = RsmCase(
+    ...     pasadena,
+    ...     name="Pasadena base",
+    ...     refineryid=1051,
+    ...     refinery="Pasadena | Chevron",
+    ...     region="North America",
+    ... )
+    >>> rsm.run_scenario(..., cases=[case1, case2, case3])
     """
 
     def __init__(
@@ -63,6 +85,11 @@ class RsmCase:
         df: DataFrame,
         name: str = "Case 1",
         enabled: bool = True,
+        *,
+        refineryid: Optional[int] = None,
+        refinery: Optional[str] = None,
+        region: Optional[str] = None,
+        period: Optional[Union[date, datetime, str]] = None,
     ):
         if not isinstance(name, str) or not _VALID_NAME.fullmatch(name):
             bad = (
@@ -78,6 +105,13 @@ class RsmCase:
         self.df = df.copy()
         self.name = name
         self.enabled = enabled
+        # Optional: which refinery/period this case belongs to. `run_scenario`
+        # groups cases by these into one entry per refinery and period. Cases
+        # without them belong to the refinery passed to `run_scenario`.
+        self.refineryid = refineryid
+        self.refinery = refinery
+        self.region = region
+        self.period = period
 
     def copy(self, name: Optional[str] = None) -> "RsmCase":
         """
@@ -90,6 +124,10 @@ class RsmCase:
             self.df,
             name=name if name is not None else self.name,
             enabled=self.enabled,
+            refineryid=self.refineryid,
+            refinery=self.refinery,
+            region=self.region,
+            period=self.period,
         )
 
     def set(
@@ -421,6 +459,15 @@ class Rsm:
 
         ``execution_id`` is the endpoint's only filter and is required.
 
+        ``rawStatus`` moves through ``pending`` and ``running`` to either
+        ``completed`` or ``failed``. Keep polling while it is ``pending`` or
+        ``running`` (the DataFrame can also be empty for a moment right after
+        the run starts). ``completedOn`` is filled in while the run is still
+        running, so do not use it to detect completion.
+
+        When ``rawStatus`` is ``failed``, ``comments`` holds the model's exact
+        reason for the failure. Report it to the user as it is.
+
         Parameters
         ----------
         execution_id : str
@@ -524,6 +571,7 @@ class Rsm:
         tags: str = "UI Saved",
         hidden: bool = True,
         display_scenario: bool = True,
+        array_parameters: bool = True,
         raw: bool = False,
     ) -> Union[DataFrame, Response]:
         """
@@ -539,6 +587,38 @@ class Rsm:
         No business validation is performed by this method. The Scenario
         Manager API remains the source of truth and will reject invalid
         payloads.
+
+        Multiple refineries in one execution
+        ------------------------------------
+        Executions are limited per user, so prefer a single scenario over
+        several. To compare refineries, build each case from that refinery's
+        own default data and tag it with the refinery. Cases are grouped into
+        one `parameters` entry per refinery and period, and the whole thing
+        runs as one execution:
+
+        >>> pas = rsm.get_scenario_manager_default_data(
+        ...     refineryid=1051, period=date(2026, 1, 1), paginate=True
+        ... )
+        >>> cases = [
+        ...     RsmCase(defaults, name="Baytown base"),
+        ...     RsmCase(
+        ...         pas,
+        ...         name="Pasadena base",
+        ...         refineryid=1051,
+        ...         refinery="Pasadena | Chevron",
+        ...         region="North America",
+        ...     ),
+        ... ]
+        >>> saved = rsm.run_scenario(
+        ...     period=date(2026, 1, 1),
+        ...     region="North America",
+        ...     refinery="Baytown | ExxonMobil",
+        ...     refineryid=1015,
+        ...     cases=cases,
+        ... )
+
+        Cases without their own `refineryid`, `refinery`, `region` or `period`
+        use the values passed to this method.
 
         Typical workflow
         ----------------
@@ -591,7 +671,8 @@ class Rsm:
             A bare DataFrame is treated as a single case and assigned a
             generated name such as `"Case 1"`.
 
-            The first case is also used to construct `baseCaseCrudes`.
+            The first case of each refinery is also used to construct that
+            refinery's `baseCaseCrudes`.
 
             Rows are mapped to the payload according to `category`:
 
@@ -614,6 +695,12 @@ class Rsm:
             Whether the saved scenario is hidden, by default true.
         display_scenario : bool, optional
             Whether the scenario should be displayed, by default true.
+        array_parameters : bool, optional
+            Send `parameters` as a list with one entry per refinery and
+            period, by default true. The list form is what lets several
+            refineries run in one execution. Set to false to send the legacy
+            single object, in which every case is placed under the refinery
+            passed to this method and any per-case refinery is ignored.
         raw : bool, optional
             Return the raw `requests.Response`, by default false.
 
@@ -641,35 +728,21 @@ class Rsm:
             self._coerce_case(case, index)
             for index, case in enumerate(case_list, start=1)
         ]
-        formatted_period = (
-            period.strftime("%d/%m/%Y")
-            if isinstance(period, (date, datetime))
-            else str(period)
+        parameters = self._build_scenario_parameters(
+            normalized,
+            period=period,
+            region=region,
+            refinery=refinery,
+            refineryid=refineryid,
+            display_scenario=display_scenario,
+            array_parameters=array_parameters,
         )
 
         body: Dict[str, Any] = {
             "version": version,
             "scenarioDefinitionId": scenario_definition_id,
             "name": name,
-            "parameters": {
-                "period": formatted_period,
-                "region": region,
-                "refinery": refinery,
-                "refineryId": refineryid,
-                "displayScenario": display_scenario,
-                "baseCaseCrudes": self._build_base_case_crudes(
-                    normalized[0].df
-                ),
-                "scenario": {
-                    "cases": [
-                        self._build_scenario_case(case, case_index)
-                        for case_index, case in enumerate(
-                            normalized,
-                            start=3,
-                        )
-                    ]
-                },
-            },
+            "parameters": parameters,
             "tags": tags,
             "hidden": hidden,
         }
@@ -703,9 +776,17 @@ class Rsm:
         The response includes the `executionId` used to identify the run. The
         execution may initially be in a waiting or running state.
 
+        Check the returned `status` before polling. If it is `Faulted` the run
+        never started and `message` holds the reason. Report it to the user as
+        it is. There is nothing to poll in that case.
+
         Use `get_scenario_manager_status` to monitor the execution. Once the
         execution has completed, pass both the `scenarioId` and `executionId`
         to `get_scenario_manager_output`.
+
+        Users can only run a small number of executions at a time, so call
+        this once per saved scenario and do not start another run while one is
+        still going.
 
         Parameters
         ----------
@@ -756,6 +837,91 @@ class Rsm:
             df_fn=self._convert_run_status_to_df,
             raw=raw,
         )
+
+    @staticmethod
+    def _format_period(period: Union[date, datetime, str]) -> str:
+        """Format a period as `DD/MM/YYYY`; strings pass through unchanged."""
+        if isinstance(period, (date, datetime)):
+            return period.strftime("%d/%m/%Y")
+        return str(period)
+
+    def _build_scenario_parameters(
+        self,
+        cases: List[RsmCase],
+        *,
+        period: Union[date, datetime, str],
+        region: str,
+        refinery: str,
+        refineryid: int,
+        display_scenario: bool,
+        array_parameters: bool,
+    ) -> Union[Dict[str, Any], List[Dict[str, Any]]]:
+        """
+        Build the scenario `parameters` payload.
+
+        With `array_parameters=True` (default) the result is a list with one
+        entry per refinery and period. Cases are grouped by their own
+        `refineryid`/`refinery`/`region`/`period`, falling back to the values
+        passed to `run_scenario`. The first case of each group is used for
+        that entry's `baseCaseCrudes`, and case keys restart at `Case3`.
+
+        With `array_parameters=False` the legacy single object is built: every
+        case is placed under the refinery passed to `run_scenario`.
+        """
+        base_period = self._format_period(period)
+
+        def entry(group_cases: List[RsmCase], meta: Dict[str, Any]) -> Dict[str, Any]:
+            return {
+                "period": meta["period"],
+                "region": meta["region"],
+                "refinery": meta["refinery"],
+                "refineryId": meta["refineryid"],
+                "displayScenario": display_scenario,
+                "baseCaseCrudes": self._build_base_case_crudes(
+                    group_cases[0].df
+                ),
+                "scenario": {
+                    "cases": [
+                        self._build_scenario_case(case, case_index)
+                        for case_index, case in enumerate(group_cases, start=3)
+                    ]
+                },
+            }
+
+        base_meta = {
+            "period": base_period,
+            "region": region,
+            "refinery": refinery,
+            "refineryid": refineryid,
+        }
+
+        if not array_parameters:
+            return entry(cases, base_meta)
+
+        groups: Dict[tuple, Dict[str, Any]] = {}
+        for case in cases:
+            meta = {
+                "period": (
+                    self._format_period(case.period)
+                    if case.period is not None
+                    else base_period
+                ),
+                "region": case.region if case.region is not None else region,
+                "refinery": (
+                    case.refinery if case.refinery is not None else refinery
+                ),
+                "refineryid": (
+                    case.refineryid
+                    if case.refineryid is not None
+                    else refineryid
+                ),
+            }
+            key = (meta["refineryid"], meta["period"])
+            if key not in groups:
+                groups[key] = {"meta": meta, "cases": []}
+            groups[key]["cases"].append(case)
+
+        return [entry(g["cases"], g["meta"]) for g in groups.values()]
 
     @staticmethod
     def _join_filters(
