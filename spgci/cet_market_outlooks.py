@@ -19,6 +19,7 @@ MarketOutlooksDataset = Literal[
     "ccus-installs-technology",
     "ccus-installs-co2src",
     "battery-demand",
+    "energystorage-revenues",
 ]
 
 
@@ -37,6 +38,7 @@ class CetMarketOutlooks:
         "ccus-installs-technology": "analytics/cet/market-outlooks/v1/ccus-installs-technology",
         "ccus-installs-co2src": "analytics/cet/market-outlooks/v1/ccus-installs-co2src",
         "battery-demand": "analytics/cet/market-outlooks/v1/battery-demand",
+        "energystorage-revenues": "analytics/cet/market-outlooks/v1/energystorage-revenues",
     }
 
     def get_unique_values(
@@ -1658,6 +1660,193 @@ class CetMarketOutlooks:
             paginate=paginate,
         )
 
+    def get_energystorage_revenues(
+        self,
+        *,
+        vintage: Optional[date] = None,
+        vintage_lt: Optional[date] = None,
+        vintage_lte: Optional[date] = None,
+        vintage_gt: Optional[date] = None,
+        vintage_gte: Optional[date] = None,
+        period: Optional[date] = None,
+        period_lt: Optional[date] = None,
+        period_lte: Optional[date] = None,
+        period_gt: Optional[date] = None,
+        period_gte: Optional[date] = None,
+        vintage_rank: Optional[Union[list[str], Series[str], str]] = None,
+        granularity: Optional[Union[list[str], Series[str], str]] = None,
+        technology_main: Optional[Union[list[str], Series[str], str]] = None,
+        technologies_present: Optional[Union[list[str], Series[str], str]] = None,
+        system_configuration_id: Optional[Union[list[str], Series[str], str]] = None,
+        geography: Optional[Union[list[str], Series[str], str]] = None,
+        region_major: Optional[Union[list[str], Series[str], str]] = None,
+        market: Optional[Union[list[str], Series[str], str]] = None,
+        scenario: Optional[Union[list[str], Series[str], str]] = None,
+        data_type: Optional[Union[list[str], Series[str], str]] = None,
+        system_storage_capacity_mw: Optional[Union[list[str], Series[str], str]] = None,
+        system_storage_duration_hour: Optional[Union[list[str], Series[str], str]] = None,
+        system_solar_capacity_mw: Optional[Union[list[str], Series[str], str]] = None,
+        system_wind_capacity_mw: Optional[Union[list[str], Series[str], str]] = None,
+        revenue_stream_major: Optional[Union[list[str], Series[str], str]] = None,
+        revenue_stream_minor: Optional[Union[list[str], Series[str], str]] = None,
+        concept: Optional[Union[list[str], Series[str], str]] = None,
+        currency: Optional[Union[list[str], Series[str], str]] = None,
+        value: Optional[Union[list[str], Series[str], str]] = None,
+        value_annualized: Optional[Union[list[str], Series[str], str]] = None,
+        value_per_mw: Optional[Union[list[str], Series[str], str]] = None,
+        value_usd: Optional[Union[list[str], Series[str], str]] = None,
+        value_annualized_usd: Optional[Union[list[str], Series[str], str]] = None,
+        value_per_mw_usd: Optional[Union[list[str], Series[str], str]] = None,
+        filter_exp: Optional[str] = None,
+        page: int = 1,
+        page_size: int = 5000,
+        raw: bool = False,
+        paginate: bool = False,
+    ) -> Union[DataFrame, Response]:
+        """Get data from the energystorage-revenues dataset.
+
+        Parameters
+        ----------
+        vintage: Optional[date]
+            Publication date of the data vintage.
+        vintage_lt: Optional[date]
+            Filter records where vintage is less than the supplied date.
+        vintage_lte: Optional[date]
+            Filter records where vintage is less than or equal to the supplied date.
+        vintage_gt: Optional[date]
+            Filter records where vintage is greater than the supplied date.
+        vintage_gte: Optional[date]
+            Filter records where vintage is greater than or equal to the supplied date.
+        period: Optional[date]
+            Time and date at the beginning of the reported period.
+        period_lt: Optional[date]
+            Filter records where period is less than the supplied date.
+        period_lte: Optional[date]
+            Filter records where period is less than or equal to the supplied date.
+        period_gt: Optional[date]
+            Filter records where period is greater than the supplied date.
+        period_gte: Optional[date]
+            Filter records where period is greater than or equal to the supplied date.
+        vintage_rank: Optional[Union[list[str], Series[str], str]]
+            Rank of the data vintage, where 1 represents the latest available release.
+        granularity: Optional[Union[list[str], Series[str], str]]
+            Length of each period (for example the time step of the revenue series).
+        technology_main: Optional[Union[list[str], Series[str], str]]
+            Major categorization of the technology associated with the reported data.
+        technologies_present: Optional[Union[list[str], Series[str], str]]
+            List of technologies present in the system configuration.
+        system_configuration_id: Optional[Union[list[str], Series[str], str]]
+            Unique name for each system configuration.
+        geography: Optional[Union[list[str], Series[str], str]]
+            Name of the geography to which the reported data applies.
+        region_major: Optional[Union[list[str], Series[str], str]]
+            Major region where the geography is located.
+        market: Optional[Union[list[str], Series[str], str]]
+            The area of the independent market or system operator in which the system operates.
+        scenario: Optional[Union[list[str], Series[str], str]]
+            Particular scenario for which the data is presented.
+        data_type: Optional[Union[list[str], Series[str], str]]
+            Type of data being presented.
+        system_storage_capacity_mw: Optional[Union[list[str], Series[str], str]]
+            AC power capacity of the system's energy storage, in MW.
+        system_storage_duration_hour: Optional[Union[list[str], Series[str], str]]
+            Duration of the system's energy storage, in hours.
+        system_solar_capacity_mw: Optional[Union[list[str], Series[str], str]]
+            AC power capacity of the system's solar component, in MW.
+        system_wind_capacity_mw: Optional[Union[list[str], Series[str], str]]
+            AC power capacity of the system's wind component, in MW.
+        revenue_stream_major: Optional[Union[list[str], Series[str], str]]
+            Major categorization of the revenue stream.
+        revenue_stream_minor: Optional[Union[list[str], Series[str], str]]
+            Minor categorization of the revenue stream.
+        concept: Optional[Union[list[str], Series[str], str]]
+            Analytical concept that is represented by the reported value.
+        currency: Optional[Union[list[str], Series[str], str]]
+            Currency that the concept value is reported in.
+        value: Optional[Union[list[str], Series[str], str]]
+            The value of the data point.
+        value_annualized: Optional[Union[list[str], Series[str], str]]
+            The annualized value of the data point.
+        value_per_mw: Optional[Union[list[str], Series[str], str]]
+            The value of the data point per MW.
+        value_usd: Optional[Union[list[str], Series[str], str]]
+            The value of the data point in USD.
+        value_annualized_usd: Optional[Union[list[str], Series[str], str]]
+            The annualized value of the data point in USD.
+        value_per_mw_usd: Optional[Union[list[str], Series[str], str]]
+            The value of the data point per MW in USD.
+        filter_exp: Optional[str]
+            Optional filter expression appended to filters generated from the other arguments.
+        page: int
+            Page number to retrieve.
+        page_size: int
+            Maximum number of records to retrieve per page.
+        raw: bool
+            When True, return the raw requests Response instead of a DataFrame.
+        paginate: bool
+            When True, retrieve all available pages.
+
+        Returns
+        -------
+        DataFrame or Response
+            A normalized pandas DataFrame, or the raw response when ``raw=True``."""
+        filter_params: list[str] = []
+        filter_params.append(list_to_filter("vintage", vintage))
+        if vintage_lt is not None:
+            filter_params.append(f'vintage < "{vintage_lt}"')
+        if vintage_lte is not None:
+            filter_params.append(f'vintage <= "{vintage_lte}"')
+        if vintage_gt is not None:
+            filter_params.append(f'vintage > "{vintage_gt}"')
+        if vintage_gte is not None:
+            filter_params.append(f'vintage >= "{vintage_gte}"')
+        filter_params.append(list_to_filter("period", period))
+        if period_lt is not None:
+            filter_params.append(f'period < "{period_lt}"')
+        if period_lte is not None:
+            filter_params.append(f'period <= "{period_lte}"')
+        if period_gt is not None:
+            filter_params.append(f'period > "{period_gt}"')
+        if period_gte is not None:
+            filter_params.append(f'period >= "{period_gte}"')
+        filter_params.append(list_to_filter("vintageRank", vintage_rank))
+        filter_params.append(list_to_filter("granularity", granularity))
+        filter_params.append(list_to_filter("technologyMain", technology_main))
+        filter_params.append(list_to_filter("technologiesPresent", technologies_present))
+        filter_params.append(list_to_filter("systemConfigurationId", system_configuration_id))
+        filter_params.append(list_to_filter("geography", geography))
+        filter_params.append(list_to_filter("regionMajor", region_major))
+        filter_params.append(list_to_filter("market", market))
+        filter_params.append(list_to_filter("scenario", scenario))
+        filter_params.append(list_to_filter("dataType", data_type))
+        filter_params.append(list_to_filter("systemStorageCapacityMw", system_storage_capacity_mw))
+        filter_params.append(list_to_filter("systemStorageDurationHour", system_storage_duration_hour))
+        filter_params.append(list_to_filter("systemSolarCapacityMw", system_solar_capacity_mw))
+        filter_params.append(list_to_filter("systemWindCapacityMw", system_wind_capacity_mw))
+        filter_params.append(list_to_filter("revenueStreamMajor", revenue_stream_major))
+        filter_params.append(list_to_filter("revenueStreamMinor", revenue_stream_minor))
+        filter_params.append(list_to_filter("concept", concept))
+        filter_params.append(list_to_filter("currency", currency))
+        filter_params.append(list_to_filter("value", value))
+        filter_params.append(list_to_filter("valueAnnualized", value_annualized))
+        filter_params.append(list_to_filter("valuePerMw", value_per_mw))
+        filter_params.append(list_to_filter("valueUsd", value_usd))
+        filter_params.append(list_to_filter("valueAnnualizedUsd", value_annualized_usd))
+        filter_params.append(list_to_filter("valuePerMwUsd", value_per_mw_usd))
+        filter_params = [fp for fp in filter_params if fp != ""]
+        if filter_exp is None:
+            filter_exp = " AND ".join(filter_params)
+        elif filter_params:
+            filter_exp = " AND ".join(filter_params) + " AND (" + filter_exp + ")"
+        params = {"page": page, "pageSize": page_size, "filter": filter_exp}
+        return get_data(
+            path="analytics/cet/market-outlooks/v1/energystorage-revenues",
+            params=params,
+            df_fn=self._convert_to_df,
+            raw=raw,
+            paginate=paginate,
+        )
+
     @staticmethod
     def _convert_unique_values_to_df(resp: Response) -> DataFrame:
         return CetMarketOutlooks._normalize(resp, "aggResultValue")
@@ -1669,7 +1858,7 @@ class CetMarketOutlooks:
     @staticmethod
     def _normalize(resp: Response, key: str) -> DataFrame:
         df = pd.json_normalize(resp.json()[key])
-        for column in ["vintage", "lastUpdated"]:
+        for column in ["vintage", "lastUpdated", "period"]:
             if column in df.columns:
                 df[column] = pd.to_datetime(
                     df[column], utc=True, format="ISO8601", errors="coerce"
