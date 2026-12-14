@@ -26,7 +26,8 @@ from typing import (
 from pandas import Series
 from typing_extensions import TypeGuard
 from enum import Enum
-from datetime import date
+from datetime import date, datetime, timedelta
+import re
 from functools import partial
 from concurrent.futures import ThreadPoolExecutor
 import spgci.config
@@ -181,6 +182,53 @@ def convert_series_to_filterexp(field_name: str, s: "Series[Any]", quote: str) -
         raise TypeError("series type unsupported")
 
     return f"{field_name} in ({','.join(l)})"
+
+
+_DATE_ONLY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _day_range(field_name: str, day: date) -> str:
+    nxt = day + timedelta(days=1)
+    return f'({field_name} >= "{day}" AND {field_name} < "{nxt}")'
+
+
+def timestamp_list_to_filter(field_name: str, items: Any = None) -> str:
+    """Like ``list_to_filter`` for timestamp columns.
+
+    A bare date (``date`` object or ``"YYYY-MM-DD"`` string) never equals a
+    stored timestamp, so it is turned into a whole-day match
+    ``field >= "<d>" AND field < "<d+1>"``. ``datetime`` values, full timestamp
+    strings and everything else are passed to ``list_to_filter`` unchanged.
+    """
+
+    def as_day(x: Any) -> Optional[date]:
+        if isinstance(x, datetime):
+            return None
+        if isinstance(x, date):
+            return x
+        if isinstance(x, str) and _DATE_ONLY_RE.match(x):
+            try:
+                return date.fromisoformat(x)
+            except ValueError:
+                return None
+        return None
+
+    if items is None:
+        return ""
+    if isinstance(items, (list, tuple, set, Series)):
+        days = [as_day(x) for x in items]
+        if not any(d is not None for d in days):
+            return list_to_filter(field_name, items)
+        parts = [
+            _day_range(field_name, d) if d is not None else list_to_filter(field_name, x)
+            for d, x in zip(days, items)
+        ]
+        parts = [p for p in parts if p]
+        return parts[0] if len(parts) == 1 else "(" + " OR ".join(parts) + ")"
+    d = as_day(items)
+    if d is None:
+        return list_to_filter(field_name, items)
+    return _day_range(field_name, d)
 
 
 def convert_date_to_filter_exp(

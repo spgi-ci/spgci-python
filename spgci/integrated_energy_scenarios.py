@@ -43,6 +43,11 @@ class IntegratedEnergyScenarios:
         "geo-hierarchy",
         "ghg-sector-hierarchy",
         "ghg-source-hierarchy",
+        "hierarchy-demand-sector",
+        "hierarchy-geo",
+        "hierarchy-ghg-sector",
+        "hierarchy-ghg-source",
+        "ghg-emission",
     ]
 
     def get_unique_values(
@@ -111,6 +116,12 @@ class IntegratedEnergyScenarios:
             "geo-hierarchy": "carbon-scenarios/ies/v1/hierarchy/geo",
             "ghg-sector-hierarchy": "carbon-scenarios/ies/v1/hierarchy/ghg-sector",
             "ghg-source-hierarchy": "carbon-scenarios/ies/v1/hierarchy/ghg-source",
+            # aliases derived from method names (get_hierarchy_geo -> "hierarchy-geo", ...)
+            "hierarchy-demand-sector": "carbon-scenarios/ies/v1/hierarchy/demand-sector",
+            "hierarchy-geo": "carbon-scenarios/ies/v1/hierarchy/geo",
+            "hierarchy-ghg-sector": "carbon-scenarios/ies/v1/hierarchy/ghg-sector",
+            "hierarchy-ghg-source": "carbon-scenarios/ies/v1/hierarchy/ghg-source",
+            "ghg-emission": "carbon-scenarios/ies/v1/ghg-emission",
         }
 
         if dataset not in dataset_to_path:
@@ -146,7 +157,6 @@ class IntegratedEnergyScenarios:
         long_name: Optional[Union[list[str], Series[str], str]] = None,
         scenario: Optional[Union[list[str], Series[str], str]] = None,
         model_vintage: Optional[Union[list[str], Series[str], str]] = None,
-        energy_type: Optional[Union[list[str], Series[str], str]] = None,
         subsector: Optional[Union[list[str], Series[str], str]] = None,
         theme: Optional[Union[list[str], Series[str], str]] = None,
         country: Optional[Union[list[str], Series[str], str]] = None,
@@ -180,8 +190,6 @@ class IntegratedEnergyScenarios:
             S&P Global's Energy and Climate Scenarios: Green Rules, Discord and Inflections (base planning scenario), and low emission cases: Accelerated CCS and Multitech Mitigation., be default None
         model_vintage: Optional[Union[list[str], Series[str], str]]
             Indicates the year of execution for the forecast model, providing the temporal context of the model's data and assumptions used in generating the forecast results., be default None
-        energy_type: Optional[Union[list[str], Series[str], str]]
-            Set to coal., be default None
         subsector: Optional[Union[list[str], Series[str], str]]
             Coal consumption sectors: power and heat, gas works, own use and other, industry, feedstocks, rail transport, other transport, residential, agricultural, and commercial., be default None
         theme: Optional[Union[list[str], Series[str], str]]
@@ -222,7 +230,6 @@ class IntegratedEnergyScenarios:
         filter_params.append(list_to_filter("longName", long_name))
         filter_params.append(list_to_filter("scenario", scenario))
         filter_params.append(list_to_filter("modelVintage", model_vintage))
-        filter_params.append(list_to_filter("energyType", energy_type))
         filter_params.append(list_to_filter("subsector", subsector))
         filter_params.append(list_to_filter("theme", theme))
         filter_params.append(list_to_filter("country", country))

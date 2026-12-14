@@ -509,9 +509,11 @@ def get_data(
     if total_pages > 500:
         if spgci.config.is_agent:
             raise ValueError(
-                "Agent mode is enabled. Cannot paginate when total pages "
-                f"({total_pages}) > 500. Set `paginate=False` to fetch only "
-                "the first page."
+                f"This request is too large: it would need {total_pages} pages "
+                "(limit is 500 in agent mode). Narrow the filters (fewer "
+                "markets/values or a shorter date range) and fetch the data in "
+                "several smaller pieces. Setting `paginate=False` would return "
+                "only the first page, which is usually incomplete."
             )
 
         warnings.warn(

@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import List, Optional, Union, Literal
 from requests import Response
 from spgci.api_client import get_data
-from spgci.utilities import list_to_filter
+from spgci.utilities import list_to_filter, timestamp_list_to_filter
 from pandas import DataFrame, Series
 from datetime import date, datetime
 import pandas as pd
@@ -168,7 +168,7 @@ class GasLongTermSupplyAndDemand:
         filter_params.append(list_to_filter("uom", uom))
         filter_params.append(list_to_filter("frequency", frequency))
         filter_params.append(list_to_filter("category", category))
-        filter_params.append(list_to_filter("asOfDate", as_of_date))
+        filter_params.append(timestamp_list_to_filter("asOfDate", as_of_date))
         filter_params.append(list_to_filter("year", year))
         filter_params.append(list_to_filter("modifiedDate", modified_date))
 
@@ -247,7 +247,7 @@ class GasLongTermSupplyAndDemand:
         filter_params.append(list_to_filter("uom", uom))
         filter_params.append(list_to_filter("frequency", frequency))
         filter_params.append(list_to_filter("category", category))
-        filter_params.append(list_to_filter("asOfDate", as_of_date))
+        filter_params.append(timestamp_list_to_filter("asOfDate", as_of_date))
         filter_params.append(list_to_filter("year", year))
         filter_params.append(list_to_filter("modifiedDate", modified_date))
 
@@ -326,7 +326,7 @@ class GasLongTermSupplyAndDemand:
         filter_params.append(list_to_filter("uom", uom))
         filter_params.append(list_to_filter("frequency", frequency))
         filter_params.append(list_to_filter("category", category))
-        filter_params.append(list_to_filter("asOfDate", as_of_date))
+        filter_params.append(timestamp_list_to_filter("asOfDate", as_of_date))
         filter_params.append(list_to_filter("year", year))
         filter_params.append(list_to_filter("modifiedDate", modified_date))
 
@@ -406,7 +406,7 @@ class GasLongTermSupplyAndDemand:
         filter_params.append(list_to_filter("uom", uom))
         filter_params.append(list_to_filter("frequency", frequency))
         filter_params.append(list_to_filter("category", category))
-        filter_params.append(list_to_filter("asOfDate", as_of_date))
+        filter_params.append(timestamp_list_to_filter("asOfDate", as_of_date))
         filter_params.append(list_to_filter("year", year))
         filter_params.append(list_to_filter("modifiedDate", modified_date))
 
@@ -486,7 +486,7 @@ class GasLongTermSupplyAndDemand:
         filter_params.append(list_to_filter("uom", uom))
         filter_params.append(list_to_filter("frequency", frequency))
         filter_params.append(list_to_filter("category", category))
-        filter_params.append(list_to_filter("asOfDate", as_of_date))
+        filter_params.append(timestamp_list_to_filter("asOfDate", as_of_date))
         filter_params.append(list_to_filter("year", year))
         filter_params.append(list_to_filter("modifiedDate", modified_date))
 

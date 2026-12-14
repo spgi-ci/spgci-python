@@ -96,7 +96,7 @@ class Arbflow:
         location_name: Optional[Union[str, list[str], "Series[str]"]] = None,
         configuration_id: Optional[Union[int, list[int], "Series[int]"]] = None,
         configuration_name: Optional[Union[str, list[str], "Series[str]"]] = None,
-        preferred_freight: Optional[bool] = None,
+        preferred_freight: Optional[Union[bool, str]] = None,
         filter_exp: Optional[str] = None,
         page: int = 1,
         page_size: int = 1000,
@@ -127,7 +127,7 @@ class Arbflow:
             filter by configurationId, by default None
         configuration_name  :   Optional[Union[str, list[str], "Series[str]"]] = None,
             filter by configurationName, by default None
-        preferred_freight   :   Optional[bool] = None,
+        preferred_freight   :   Optional[Union[bool, str]] = None,
             filter by preferredFreight, by default None
         filter_exp : Optional[str], optional
             pass-thru ``filter`` query param to use a handcrafted filter expression, by default None
@@ -173,6 +173,9 @@ class Arbflow:
         filter_param.append(list_to_filter("locationName", location_name))
         filter_param.append(list_to_filter("configurationId", configuration_id))
         filter_param.append(list_to_filter("configurationName", configuration_name))
+        if isinstance(preferred_freight, bool):
+            # API expects the quoted strings "True" / "False", not a bare boolean
+            preferred_freight = str(preferred_freight)
         filter_param.append(list_to_filter("preferredFreight", preferred_freight))
 
         filter_param = [fp for fp in filter_param if fp != ""]
