@@ -13,7 +13,7 @@
 # limitations under the License.
 
 from __future__ import annotations
-from typing import Union, Optional, List
+from typing import Union, Optional, List, Literal
 from requests import Response
 from spgci.api_client import get_data, Paginator
 from spgci.utilities import list_to_filter, convert_date_to_filter_exp
@@ -25,12 +25,29 @@ from datetime import date, datetime
 
 class LNGGlobalAnalytics:
     """
-    Lng Tenders Data - Bids, Offers, Trades
+    LNG Global Analytics - tenders, netbacks, forecasts, cargo, assets and contracts,
+    outages, prices and country-level fundamentals.
 
     Includes
     --------
 
-    ``get_tenders()`` to fetch LNG Tenders based on tenderStatus, cargo_type, contract_type, contract_option.\n
+    ``get_netbacks()`` and ``get_tenders()`` for daily LNG netbacks and LNG tenders.\n
+    ``get_demand_forecast_*()`` and ``get_supply_forecast_*()`` for long- and short-term
+    forecasts (``_current`` is the latest vintage, ``_history`` all point-in-time vintages).\n
+    ``get_cargo_*()`` and ``get_events_*()`` for vessel trips, cargo events and trade flows.\n
+    ``get_outages()`` for liquefaction outages.\n
+    ``get_assets_contracts_*()``, ``get_liquefaction_projects()`` and ``get_liquefaction_trains()``
+    for liquefaction/regasification assets, ownership, contracts, vessels and monthly buildouts.\n
+    ``get_gas_*()``, ``get_power_*()``, ``get_storage()``, ``get_prices()``, ``get_pipeline()``
+    and ``get_fuel_use()`` for country-level fundamentals.\n
+    ``get_price_*()`` for price and charter-rate forecasts and history.\n
+    ``get_unique_values()`` to list the distinct values of any column in any of the datasets above.\n
+
+    Examples
+    --------
+    >>> lng = ci.LNGGlobalAnalytics()
+    >>> lng.get_unique_values("tenders", "tenderStatus")
+    >>> lng.get_tenders(tender_status="Awarded")
     """
 
     _endpoint = "lng/v1/"
@@ -112,6 +129,17 @@ class LNGGlobalAnalytics:
             "createdDateAnnounced",
             "modifiedDateAnnounced",
             "period",
+            "bunkeringStartDate",
+            "diversionDate",
+            "idlingStartDate",
+            "idlingFinishDate",
+            "routeTransitDate",
+            "monthArrived",
+            "pointInTimeDate",
+            "lastModifiedDate",
+            "ownershipEndDate",
+            "latestContractRevisionDate",
+            "date",
         ]
 
         for column in date_columns:
@@ -145,6 +173,176 @@ class LNGGlobalAnalytics:
                 df["date"] = pd.to_datetime(df["date"])
 
         return df
+
+    _datasets = Literal[
+        "netbacks",
+        "tenders",
+        "demand_forecast_current",
+        "supply_forecast_current",
+        "demand_forecast_history",
+        "supply_forecast_history",
+        "cargo_historical_bilateral_trade_flows",
+        "cargo_trips",
+        "cargo_events_partial_load",
+        "cargo_events_partial_unload",
+        "cargo_events_partial_reexport",
+        "cargo_waterborne_trade",
+        "outages",
+        "assets_contracts_liquefaction_economics",
+        "assets_contracts_country_coasts",
+        "assets_contracts_current_liquefaction",
+        "assets_contracts_current_regasification",
+        "assets_contracts_liquefaction_projects",
+        "assets_contracts_liquefaction_train_ownership",
+        "assets_contracts_liquefaction_trains",
+        "assets_contracts_offtake_contracts",
+        "assets_contracts_regasification_contracts",
+        "assets_contracts_regasification_phase_ownership",
+        "assets_contracts_regasification_phases",
+        "assets_contracts_regasification_projects",
+        "assets_contracts_vessel",
+        "assets_contracts_monthly_estimated_buildout_offtake_contracts",
+        "assets_contracts_monthly_estimated_buildout_liquefaction_capacity",
+        "assets_contracts_monthly_estimated_buildout_regasification_contracts",
+        "assets_contracts_monthly_estimated_buildout_regasification_capacity",
+        "assets_contracts_feedstock",
+        "liquefaction_projects",
+        "liquefaction_trains",
+        "gas_balances",
+        "gas_demand",
+        "gas_reserves",
+        "gas_sales",
+        "power_capacity",
+        "power_generation",
+        "storage",
+        "prices",
+        "pipeline",
+        "fuel_use",
+        "price_charter_rate_forecast",
+        "price_annual_forecast",
+        "price_monthly_forecast",
+        "price_historical_bilateral_custom",
+        "price_historical_monthly",
+        "demand_forecast_short_term_current",
+        "supply_forecast_short_term_current",
+        "demand_forecast_short_term_history",
+        "supply_forecast_short_term_history",
+        "events_bunkering",
+        "events_trade_route",
+        "events_journey_point",
+        "events_idling",
+        "events_diversion",
+    ]
+
+    _dataset_to_path = {
+        "netbacks": "lng/v1/netbacks",
+        "tenders": "lng/v1/tenders",
+        "demand_forecast_current": "/lng/v1/demand-forecast/current",
+        "supply_forecast_current": "/lng/v1/supply-forecast/current",
+        "demand_forecast_history": "/lng/v1/demand-forecast/history",
+        "supply_forecast_history": "/lng/v1/supply-forecast/history",
+        "cargo_historical_bilateral_trade_flows": "/lng/v1/cargo/historical-bilateral-trade-flows",
+        "cargo_trips": "/lng/v1/cargo/trips",
+        "cargo_events_partial_load": "/lng/v1/cargo/events/partial-load",
+        "cargo_events_partial_unload": "/lng/v1/cargo/events/partial-unload",
+        "cargo_events_partial_reexport": "/lng/v1/cargo/events/partial-reexport",
+        "cargo_waterborne_trade": "/lng/v1/cargo/waterborne-trade",
+        "outages": "/lng/v1/outages/",
+        "assets_contracts_liquefaction_economics": "/lng/v1/analytics/assets-contracts/liquefaction-economics",
+        "assets_contracts_country_coasts": "/lng/v1/analytics/assets-contracts/country-coasts",
+        "assets_contracts_current_liquefaction": "/lng/v1/analytics/assets-contracts/current-liquefaction",
+        "assets_contracts_current_regasification": "/lng/v1/analytics/assets-contracts/current-regasification",
+        "assets_contracts_liquefaction_projects": "/lng/v1/analytics/assets-contracts/liquefaction-projects",
+        "assets_contracts_liquefaction_train_ownership": "/lng/v1/analytics/assets-contracts/liquefaction-train-ownership",
+        "assets_contracts_liquefaction_trains": "/lng/v1/analytics/assets-contracts/liquefaction-trains",
+        "assets_contracts_offtake_contracts": "/lng/v1/analytics/assets-contracts/offtake-contracts",
+        "assets_contracts_regasification_contracts": "/lng/v1/analytics/assets-contracts/regasification-contracts",
+        "assets_contracts_regasification_phase_ownership": "/lng/v1/analytics/assets-contracts/regasification-phase-ownership",
+        "assets_contracts_regasification_phases": "/lng/v1/analytics/assets-contracts/regasification-phases",
+        "assets_contracts_regasification_projects": "/lng/v1/analytics/assets-contracts/regasification-projects",
+        "assets_contracts_vessel": "/lng/v1/analytics/assets-contracts/vessel",
+        "assets_contracts_monthly_estimated_buildout_offtake_contracts": "/lng/v1/analytics/assets-contracts/monthly-estimated-buildout/offtake-contracts",
+        "assets_contracts_monthly_estimated_buildout_liquefaction_capacity": "/lng/v1/analytics/assets-contracts/monthly-estimated-buildout/liquefaction-capacity",
+        "assets_contracts_monthly_estimated_buildout_regasification_contracts": "/lng/v1/analytics/assets-contracts/monthly-estimated-buildout/regasification-contracts",
+        "assets_contracts_monthly_estimated_buildout_regasification_capacity": "/lng/v1/analytics/assets-contracts/monthly-estimated-buildout/regasification-capacity",
+        "assets_contracts_feedstock": "/lng/v1/analytics/assets-contracts/feedstock",
+        "liquefaction_projects": "/lng/v1/outages/liquefaction-projects",
+        "liquefaction_trains": "/lng/v1/outages/liquefaction-trains",
+        "gas_balances": "/lng/v1/market/gas-balances",
+        "gas_demand": "/lng/v1/market/gas-demand",
+        "gas_reserves": "/lng/v1/market/gas-reserves",
+        "gas_sales": "/lng/v1/market/gas-sales",
+        "power_capacity": "/lng/v1/market/power-capacity",
+        "power_generation": "/lng/v1/market/power-generation",
+        "storage": "/lng/v1/market/storage",
+        "prices": "/lng/v1/market/prices",
+        "pipeline": "/lng/v1/market/pipeline",
+        "fuel_use": "/lng/v1/market/fuel-use",
+        "price_charter_rate_forecast": "/lng/v1/analytics/price/charter-rate-forecast",
+        "price_annual_forecast": "/lng/v1/analytics/price/annual-forecast",
+        "price_monthly_forecast": "/lng/v1/analytics/price/monthly-forecast",
+        "price_historical_bilateral_custom": "/lng/v1/analytics/price/historical/bilateral-custom",
+        "price_historical_monthly": "/lng/v1/analytics/price/historical/monthly",
+        "demand_forecast_short_term_current": "/lng/v1/demand-forecast/short-term/current",
+        "supply_forecast_short_term_current": "/lng/v1/supply-forecast/short-term/current",
+        "demand_forecast_short_term_history": "/lng/v1/demand-forecast/short-term/history",
+        "supply_forecast_short_term_history": "/lng/v1/supply-forecast/short-term/history",
+        "events_bunkering": "/lng/v1/cargo-premium/events/bunkering",
+        "events_trade_route": "/lng/v1/cargo-premium/events/trade-route",
+        "events_journey_point": "/lng/v1/cargo-premium/events/journey-point",
+        "events_idling": "/lng/v1/cargo-premium/events/idling",
+        "events_diversion": "/lng/v1/cargo-premium/events/diversion",
+    }
+
+    @staticmethod
+    def _convert_unique_values_to_df(resp: Response) -> DataFrame:
+        return DataFrame(resp.json()["aggResultValue"])
+
+    def get_unique_values(
+        self,
+        dataset: _datasets,
+        columns: Union[list[str], str],
+        filter_exp: Optional[str] = None,
+    ) -> DataFrame:
+        """
+        Return the unique values (or unique combinations) of one or more columns.
+
+        Parameters
+        ----------
+        dataset : str
+            The dataset to query, named after the corresponding method without the
+            ``get_`` prefix, e.g. ``"cargo_trips"`` for ``get_cargo_trips``.
+        columns : Union[list[str], str]
+            API camelCase column name(s) to group by, e.g. ``"exportGeography"``.
+            Only columns that can be filtered on can be grouped on.
+        filter_exp : Optional[str], optional
+            raw ``filter`` expression to restrict the rows considered, by default None
+
+        Returns
+        -------
+        DataFrame
+            One row per unique value (or combination) of ``columns``.
+
+        Examples
+        --------
+        >>> ci.LNGGlobalAnalytics().get_unique_values("netbacks", "exportGeography")
+        >>> ci.LNGGlobalAnalytics().get_unique_values("tenders", ["tenderStatus", "cargoType"])
+        """
+        if dataset not in self._dataset_to_path:
+            valid = ", ".join(self._dataset_to_path)
+            raise ValueError(f"Dataset '{dataset}' not found. Valid datasets: {valid}")
+        group_by = ", ".join(columns) if isinstance(columns, list) else columns
+        if not group_by.strip():
+            raise ValueError("columns must contain at least one column name")
+        params = {"GroupBy": group_by, "pageSize": 5000}
+        if filter_exp is not None:
+            params["filter"] = filter_exp
+        return get_data(
+            path=self._dataset_to_path[dataset],
+            params=params,
+            df_fn=self._convert_unique_values_to_df,
+            paginate=True,
+        )
 
     def get_netbacks(
         self,
@@ -189,7 +387,7 @@ class LNGGlobalAnalytics:
         import_geography : Optional[Union[list[str], Series[str], str]], optional
             filter by importGeography, by default None
         modified_date: Optional[Union[list[datetime], Series[datetime], datetime]]
-            The latest date of modification for the Weather Actual., be default None
+            filter by modifiedDate, by default None
         modified_date_gte: Optional[datetime]
             filter by ``modifiedDate >= x`` , by default None
         modified_date_gt: Optional[datetime]
@@ -220,7 +418,7 @@ class LNGGlobalAnalytics:
         Examples
         --------
         **Simple**
-        >>> ci.LngGlobalAnalytics().get_netbacks()
+        >>> ci.LNGGlobalAnalytics().get_netbacks()
         """
         endpoint_path = "netbacks"
         filter_params: List[str] = []
@@ -287,24 +485,42 @@ class LNGGlobalAnalytics:
         paginate: bool = False,
     ) -> Union[DataFrame, Response]:
         """
-        Fetch the data based on the filter expression.
+        Fetch LNG tenders (bids and offers), one row per tender.
 
         Parameters
         ----------
         tender_status : Optional[Union[list[str], Series[str], str]], optional
-            filter by tender_status, by default None
+            filter by tenderStatus, by default None
         cargo_type : Optional[Union[list[str], Series[str], str]], optional
-            filter by cargo_type, by default None
+            filter by cargoType, by default None
         contract_type : Optional[Union[list[str], Series[str], str]], optional
-            filter by contract_type, by default None
+            filter by contractType, by default None
         contract_option : Optional[Union[list[str], Series[str], str]], optional
-            filter by contract_option, by default None
+            filter by contractOption (Buy or Sell), by default None
         country_name : Optional[Union[list[str], Series[str], str]], optional
-            filter by country_name, by default None
+            filter by countryName, by default None
+        issued_by : Optional[Union[list[str], Series[str], str]], optional
+            filter by issuedBy, by default None
+        lifting_delivery_period_from : Optional[date], optional
+            filter by ``liftingDeliveryPeriodFrom == x``, by default None
+        lifting_delivery_period_from_lt : Optional[date], optional
+            filter by ``liftingDeliveryPeriodFrom < x``, by default None
+        lifting_delivery_period_from_lte : Optional[date], optional
+            filter by ``liftingDeliveryPeriodFrom <= x``, by default None
+        lifting_delivery_period_from_gt : Optional[date], optional
+            filter by ``liftingDeliveryPeriodFrom > x``, by default None
+        lifting_delivery_period_from_gte : Optional[date], optional
+            filter by ``liftingDeliveryPeriodFrom >= x``, by default None
+        filter_exp : Optional[str], optional
+            pass-thru ``filter`` query param to use a handcrafted filter expression, by default None
+        page : int, optional
+            pass-thru ``page`` query param to request a particular page of results, by default 1
+        page_size : int, optional
+            pass-thru ``pageSize`` query param to request a particular page size, by default 1000
+        paginate : bool, optional
+            whether to auto-paginate the response, by default False
         raw : bool, optional
             return a ``requests.Response`` instead of a ``DataFrame``, by default False
-        filter_exp: string
-            pass-thru ``filter`` query param to use a handcrafted filter expression, by default None
 
         Returns
         -------
@@ -317,7 +533,7 @@ class LNGGlobalAnalytics:
         Examples
         --------
         **Simple**
-        >>> ci.LngTenders().get_tenders()
+        >>> ci.LNGGlobalAnalytics().get_tenders()
         """
         endpoint_path = "tenders"
         filter_params: List[str] = []
@@ -636,7 +852,7 @@ class LNGGlobalAnalytics:
         paginate: bool = False,
     ) -> Union[DataFrame, Response]:
         """
-        Provides the actual points in time from Jan 2023 Demand forecast data
+        Provides every historical point-in-time vintage (from Jan 2021) of the long-term Demand forecast
 
         Parameters
         ----------
@@ -756,7 +972,7 @@ class LNGGlobalAnalytics:
         paginate: bool = False,
     ) -> Union[DataFrame, Response]:
         """
-        Provides the actual points in time from Jan 2023 Supply forecast data
+        Provides every historical point-in-time vintage (from Jan 2021) of the long-term Supply forecast
 
         Parameters
         ----------
@@ -3245,7 +3461,9 @@ class LNGGlobalAnalytics:
         paginate: bool = False,
     ) -> Union[DataFrame, Response]:
         """
-        List of all existing, under construction, and future liquefaction projects as well as their attributes
+        List of all existing, under construction, and future liquefaction trains as well as their attributes.
+        Long format: each train has one row per liquefactionTrainFeature (capacity, capex, total storage capacity,
+        heat content); train attributes repeat on every row, so filter the feature before summing or counting.
 
         Parameters
         ----------
@@ -6480,7 +6698,7 @@ class LNGGlobalAnalytics:
         paginate: bool = False,
     ) -> Union[DataFrame, Response]:
         """
-        Provides monthly announced and estimated offtake contract buildouts for liquefaction projects and their attributes
+        Provides monthly announced and estimated contract buildouts for regasification phases and their attributes
 
         Parameters
         ----------

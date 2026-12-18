@@ -60,6 +60,7 @@ from .cet_economic_outlooks import CetEconomicOutlooks
 from .cet_market_outlooks import CetMarketOutlooks
 from .cet_policies import CetPolicies
 from .cet_ppa import CetPpa
+from .cet_projects import CetProjects
 from .cet_supply_chain import CetSupplyChain
 from .global_eac_analytics import GlobalEacAnalytics
 from .metals import Metals
@@ -113,6 +114,7 @@ __all__ = [
     "CetMarketOutlooks",
     "CetPolicies",
     "CetPpa",
+    "CetProjects",
     "CetSupplyChain",
     "GlobalEacAnalytics",
     "Metals",
